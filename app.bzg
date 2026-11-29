@@ -89,10 +89,24 @@ function profileField(profile, key) {
     }
 }
 
+function originAllowed() {
+    var origin = server.getHeader("Origin");
+    if (origin == baseUrl) {
+        return true;
+    }
+    // Codespaces / tunnels may rewrite Origin to their internal address.
+    if (altOrigin != "" && origin == altOrigin) {
+        return true;
+    }
+    return false;
+}
+
 server.get = function (path, request) {
     server.addHeader("Cache-Control: no-store");
     if (path == "/") {
         server.sendFile("public/index.html");
+    } else if (path == "/styles.css") {
+        server.sendFile("public/styles.css");
     } else if (path == "/login/google") {
         if (server.oauthStart("https://accounts.google.com/o/oauth2/v2/auth",
             googleClientId, googleRedirectUri, "openid email profile") != 1) {
@@ -131,7 +145,7 @@ server.get = function (path, request) {
 server.post = function (path, request) {
     server.addHeader("Cache-Control: no-store");
     if (path == "/logout") {
-        if (server.getHeader("Origin") != baseUrl) {
+        if (!originAllowed()) {
             server.sendResponse("Invalid request origin.", "text/plain", 403);
         } else {
             var sessionId = server.getCookie("bsl_session");
@@ -156,7 +170,7 @@ server.post = function (path, request) {
 
 server.onConnect = function (clientId, path) {
     var profileJson = server.oauthSessionGet();
-    if (path != "/signal" || server.getHeader("Origin") != baseUrl || profileJson == null) {
+    if (path != "/signal" || !originAllowed() || profileJson == null) {
         server.close(clientId);
     } else {
         var profile = parseJSON(profileJson);

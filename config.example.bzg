@@ -1,10 +1,9 @@
-// Copy to config.bzg (git-ignored) and fill in real values. NEVER commit config.bzg.
 var googleClientId = "YOUR_GOOGLE_CLIENT_ID";
 var googleClientSecret = "YOUR_GOOGLE_CLIENT_SECRET";
 var githubClientId = "YOUR_GITHUB_CLIENT_ID";
 var githubClientSecret = "YOUR_GITHUB_CLIENT_SECRET";
 
-// ---- Public URL that ALL teammates open (must be HTTPS, no trailing slash) ----
+// ---- Public URL ----
 // Local only:      https://localhost
 // Codespaces:      https://<codespace-name>-8080.app.github.dev
 // Tunnel / domain: https://your-name.example.com
@@ -17,10 +16,12 @@ var githubRedirectUri = "https://localhost/github-callback";
 // Codespaces / tunnel / proxy that provides HTTPS: serverPort = 8080, useTLS = 0
 var serverPort = 443;
 var useTLS = 1;
+// Origin the server sees when a proxy rewrites it (Codespaces: "http://localhost:8080"). "" = none.
+var altOrigin = "";
 var certificatePath = "cert/cert.pem";
 var privateKeyPath = "cert/key.pem";
 
-// ---- TURN relay (needed when teammates are on different networks) ----
+// ---- TURN relay  ----
 // Leave turnUsername/turnCredential as "" to use STUN only (same-network testing).
 var turnUrls = [
     "turn:YOUR_TURN_HOST:80",

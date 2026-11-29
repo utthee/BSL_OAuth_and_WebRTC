@@ -1,80 +1,101 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Video call and chat</title>
-  <style>
-    :root { font-family: system-ui, sans-serif; color: #172033; background: #f2f5fa; }
-    body { max-width: 90rem; margin: auto; padding: 1.5rem; }
-    h1 { margin: 0 0 .4rem; }
-    h2 { font-size: 1.1rem; margin: 0; }
-    p { color: #526179; }
-    button, .button { padding: .7rem 1rem; border: 0; border-radius: .5rem; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
-    button:disabled { opacity: .5; cursor: default; }
-    .primary { color: white; background: #1d4ed8; }
-    .secondary { color: #172033; background: #dbe3ee; }
-    .controls, .header, .login-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-    .header { justify-content: space-between; }
-    .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(15rem, 1fr); gap: 1rem; margin-top: 1rem; }
-    .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
-    figure { margin: 0; background: #172033; border-radius: .75rem; overflow: hidden; }
-    video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #111827; }
-    figcaption { color: white; padding: .7rem 1rem; }
-    .person { display: flex; align-items: center; gap: .6rem; }
-    .avatar { position: relative; width: 2rem; height: 2rem; border-radius: 50%; display: inline-grid; place-items: center; flex: none; background: #dbe3ee; color: #172033; font-weight: 700; overflow: hidden; }
-    .avatar img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-    .controls { margin-top: 1rem; }
-    .chat { background: white; border: 1px solid #dfe5ef; border-radius: .75rem; padding: 1rem; display: flex; flex-direction: column; min-height: 22rem; }
-    #chat-log { flex: 1; overflow-y: auto; max-height: 24rem; overflow-wrap: anywhere; }
-    .chat-entry { display: flex; align-items: flex-start; gap: .5rem; margin: .9rem 0; }
-    .chat-entry p { margin: .2rem 0 0; color: #172033; white-space: pre-wrap; }
-    #chat-form { display: flex; gap: .5rem; }
-    #chat-input { flex: 1; min-width: 0; padding: .7rem; border: 1px solid #b8c5d6; border-radius: .5rem; font: inherit; }
-    #error { color: #b42318; }
-    [hidden] { display: none !important; }
-    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BSL Meet — OAuth 2.0 & WebRTC</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+
+  <!-- 1. LOGIN VIEW (#login) -->
   <section id="login" hidden>
-    <h1>Video call and chat</h1>
-    <p>Sign in to join the group call.</p>
-    <div class="login-actions">
-      <a class="button primary" href="/login/google">Continue with Google</a>
-      <a class="button secondary" href="/login/github">Continue with GitHub</a>
+    <div class="login-hero">
+      <span class="brand-pill">Powered by Bonezegei Scripting Language</span>
+      <h1>Secure real-time video &amp; team chat.</h1>
+      <p>
+        Sign in with Google or GitHub OAuth 2.0 to join encrypted peer-to-peer WebRTC rooms with live messaging.
+      </p>
+      <div class="feature-chips">
+        <span class="chip">OAuth 2.0 sign-in</span>
+        <span class="chip">HTTPS / WSS signaling</span>
+        <span class="chip">Up to 8 participants</span>
+      </div>
+    </div>
+
+    <div class="login-card">
+      <div class="login-card-header">
+        <h2>Welcome back</h2>
+        <p>Choose an authentication provider to enter the call room.</p>
+      </div>
+
+      <div id="session-status" role="status">Checking your session...</div>
+      <div id="error" role="alert" hidden></div>
+
+      <div class="oauth-stack">
+        <a class="oauth-btn google" href="/login/google">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C17.1 3.3 14.8 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.6-4.8 9.6-7.3 0-.5-.1-.9-.1-1.3H12z"/>
+          </svg>
+          Continue with Google
+        </a>
+
+        <a class="oauth-btn github" href="/login/github">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/>
+          </svg>
+          Continue with GitHub
+        </a>
+      </div>
     </div>
   </section>
+
+  <!-- 2. VIDEO & CHAT VIEW (#app) -->
   <main id="app" hidden>
-    <div class="header">
-      <div><h1>Video call and chat</h1><p id="identity"></p></div>
-      <button id="logout" class="secondary" type="button">Log out</button>
-    </div>
-    <div class="layout">
-      <section aria-label="Video call">
-        <div class="videos" id="videos">
-          <figure><video id="local" autoplay muted playsinline></video><figcaption>You</figcaption></figure>
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="app-logo">
+          <span class="logo-dot"></span>
+          <span>BSL Meet</span>
         </div>
-        <div class="controls">
-          <button id="join" class="primary" type="button">Join call</button>
-          <button id="leave" class="secondary" type="button" disabled>Leave call</button>
-          <button id="video-toggle" class="secondary" type="button" aria-pressed="true">Camera on</button>
-          <button id="audio-toggle" class="secondary" type="button" aria-pressed="true">Microphone on</button>
+        <span id="status" role="status">Ready to join.</span>
+      </div>
+
+      <div class="topbar-right">
+        <div id="identity"></div>
+        <button type="button" id="chat-drawer-btn" class="ctrl-btn mobile-chat-toggle">Chat</button>
+        <button type="button" id="logout">Log out</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="stage-wrapper" aria-label="Video call">
+        <div id="videos" data-count="1">
+          <div class="video-tile">
+            <video id="local" autoplay playsinline muted></video>
+            <span class="tile-badge">You</span>
+          </div>
         </div>
-        <p id="status" role="status">Ready to join.</p>
+
+        <div class="controls-dock">
+          <button type="button" id="join" class="ctrl-btn">Join Call</button>
+          <button type="button" id="video-toggle" class="ctrl-btn" aria-pressed="true">Camera on</button>
+          <button type="button" id="audio-toggle" class="ctrl-btn" aria-pressed="true">Mic on</button>
+          <button type="button" id="leave" class="ctrl-btn" disabled>Leave Call</button>
+        </div>
       </section>
-      <aside class="chat" aria-label="Chat">
-        <h2>Chat</h2>
+
+      <aside class="chat-panel" id="chat-panel" aria-label="Chat">
+        <div class="chat-header"><span>Room Chat</span></div>
         <div id="chat-log" role="log" aria-live="polite"></div>
         <form id="chat-form">
-          <input id="chat-input" aria-label="Message" maxlength="1000" placeholder="Write a message" disabled>
-          <button id="chat-send" class="primary" type="submit" disabled>Send</button>
+          <input id="chat-input" aria-label="Message" maxlength="1000" placeholder="Type a message..." autocomplete="off" disabled />
+          <button id="chat-send" type="submit" disabled>Send</button>
         </form>
       </aside>
     </div>
   </main>
-  <p id="session-status" role="status">Checking your session...</p>
-  <p id="error" role="alert" hidden></p>
+
   <script>
     const login = document.getElementById("login");
     const app = document.getElementById("app");
@@ -153,7 +174,7 @@
       participant.peer = null;
       if (current) current.close();
       participant.tile.remove();
-      setChatReady(participants.size > 0);
+      setChatReady(socket !== null);
       setStatus(participants.size ? `${participants.size} participant(s) in the call.` : "Waiting for participants...");
     }
     function addParticipant(id, user) {
@@ -237,6 +258,7 @@
       if (message.kind === "self") {
         selfId = message.id;
         selfUser = message.user;
+        setChatReady(true);
         setStatus("Waiting for participants...");
         return;
       }
@@ -366,7 +388,8 @@
         }
         enabled[kind] = desired;
         button.setAttribute("aria-pressed", String(desired));
-        button.textContent = `${kind === "video" ? "Camera" : "Microphone"} ${desired ? "on" : "off"}`;
+        button.classList.toggle("is-muted", !desired);
+        button.textContent = `${kind === "video" ? "Camera" : "Mic"} ${desired ? "on" : "off"}`;
       } catch (error) {
         if (addedTrack) {
           for (const participant of participants.values()) {
@@ -432,7 +455,11 @@
         }
         if (!response.ok) throw new Error("Session request failed");
         const user = await response.json();
-        document.getElementById("identity").textContent = `Signed in as ${user.name || user.login || user.email || "user"}`;
+        const displayName = user.name || user.login || user.email || "user";
+        const label = document.createElement("span");
+        label.textContent = displayName;
+        document.getElementById("identity").replaceChildren(
+          avatar({ name: displayName, picture: user.picture || user.avatar_url || "" }), label);
         login.hidden = true;
         app.hidden = false;
       } catch (error) {
@@ -440,6 +467,17 @@
         showError("Could not check your session. Please refresh the page.");
       }
     }
+    // Dynamic grid scaling (1 to 8 tiles) and mobile chat drawer
+    const updateGridCount = () => {
+      const count = Math.min(8, Math.max(1, videos.querySelectorAll("video").length));
+      videos.setAttribute("data-count", String(count));
+    };
+    new MutationObserver(updateGridCount).observe(videos, { childList: true });
+    updateGridCount();
+    document.getElementById("chat-drawer-btn").addEventListener("click", () => {
+      document.getElementById("chat-panel").classList.toggle("open");
+    });
+
     checkSession();
     setInterval(checkSession, 60000);
     window.addEventListener("beforeunload", () => cleanup("Call ended."));
