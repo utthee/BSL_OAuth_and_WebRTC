@@ -91,7 +91,9 @@
     const chatSend = document.getElementById("chat-send");
     const chatLog = document.getElementById("chat-log");
     const enabled = { video: true, audio: true };
-    const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+    let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+    // Add ?relay=1 to the page URL to force TURN-only (proves your TURN server works)
+    const forceRelay = new URLSearchParams(location.search).get("relay") === "1";
 
     let stream = null;
     let socket = null;
@@ -201,7 +203,7 @@
       send({ kind: "signal", target: id, data });
     }
     function createPeer(participant, answering = false) {
-      const current = new RTCPeerConnection({ iceServers });
+      const current = new RTCPeerConnection({ iceServers, iceTransportPolicy: forceRelay ? "relay" : "all" });
       const incoming = new MediaStream();
       participant.peer = current;
       if (!answering) {
@@ -224,7 +226,7 @@
       current.onconnectionstatechange = () => {
         if (participant.peer !== current) return;
         if (current.connectionState === "connected") setStatus(`${participants.size} participant(s) in the call.`);
-        if (current.connectionState === "failed") setStatus(`Connection to ${participant.user.name} failed. A TURN server may be required.`);
+        if (current.connectionState === "failed") setStatus(`Connection to ${participant.user.name} failed. Check the TURN server settings in config.bzg.`);
         if (current.connectionState === "disconnected") setStatus("Connection interrupted.");
       };
       return current;
@@ -300,6 +302,13 @@
       const myGeneration = ++generation;
       setStatus("Preparing your call...");
       try {
+        // Fetch STUN/TURN servers from the backend (keeps TURN credentials out of the repo)
+        try {
+          const iceResponse = await fetch("/api/ice", { cache: "no-store" });
+          if (iceResponse.ok) iceServers = await iceResponse.json();
+        } catch (iceError) {
+          console.warn("Using default STUN only:", iceError);
+        }
         const acquired = enabled.video || enabled.audio
           ? await navigator.mediaDevices.getUserMedia({ video: enabled.video, audio: enabled.audio })
           : new MediaStream();

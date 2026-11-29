@@ -1,8 +1,22 @@
 include("lib/http.bzg");
 include("config.bzg");
 
-var server = http(443, 16, 8, 0, 16);
+var server = http(serverPort, 16, 8, 0, 16);
 var maxParticipants = 8;
+
+// ICE servers handed to authenticated browsers via /api/ice.
+// TURN credentials live in config.bzg (git-ignored), never in public/index.html.
+var iceServersJson = "";
+if (turnUsername == "" || turnCredential == "") {
+    iceServersJson = stringifyJSON([
+        {urls: "stun:stun.l.google.com:19302"}
+    ]);
+} else {
+    iceServersJson = stringifyJSON([
+        {urls: "stun:stun.l.google.com:19302"},
+        {urls: turnUrls, username: turnUsername, credential: turnCredential}
+    ]);
+}
 var participantSessions = [null, null, null, null, null, null, null, null];
 var participantInfo = [null, null, null, null, null, null, null, null];
 
@@ -95,6 +109,12 @@ server.get = function (path, request) {
     } else if (path == "/github-callback") {
         finishLogin("https://github.com/login/oauth/access_token", githubClientId,
             githubClientSecret, githubRedirectUri, "https://api.github.com/user");
+    } else if (path == "/api/ice") {
+        if (server.oauthSessionGet() == null) {
+            server.sendResponse("Sign in required.", "text/plain", 401);
+        } else {
+            server.sendResponse(iceServersJson, "application/json", 200);
+        }
     } else if (path == "/api/me") {
         var profile = server.oauthSessionGet();
         if (profile == null) {
@@ -202,9 +222,14 @@ server.onDisconnect = function (clientId) {
     gc();
 };
 
-if (server.enableTLS(certificatePath, privateKeyPath) == -1) {
-    print("TLS setup failed; the video call server was not started.");
-} else {
+var canStart = 1;
+if (useTLS == 1) {
+    if (server.enableTLS(certificatePath, privateKeyPath) == -1) {
+        print("TLS setup failed; the video call server was not started.");
+        canStart = 0;
+    }
+}
+if (canStart == 1) {
     print("Open " + baseUrl);
     server.run();
 }
